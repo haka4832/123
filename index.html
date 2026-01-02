@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOEIC Master: Corporate Climber</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #818cf8;
+            --success: #10b981;
+            --error: #ef4444;
+            --background: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 遊戲容器 */
+        .game-container {
+            background: var(--card-bg);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 頂部狀態列 */
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .level-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .score-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        /* 進度條 */
+        .progress-bar {
+            height: 6px;
+            background: #e5e7eb;
+            width: 100%;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* 內容區域 */
+        .content {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .category-tag {
+            color: var(--primary);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        /* 選項按鈕 */
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e5e7eb;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            background: #f5f7ff;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success);
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error);
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* 解析與回饋 */
+        .feedback-area {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8fafc;
+            display: none;
+            text-align: left;
+            animation: fadeIn 0.5s;
+        }
+
+        .feedback-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: none;
+        }
+
+        .next-btn:hover {
+            background: #4338ca;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 結束畫面 */
+        .end-screen {
+            display: none;
+            padding: 40px;
+            text-align: center;
+        }
+        .end-score {
+            font-size: 3rem;
+            color: var(--primary);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header">
+        <div class="level-badge" id="userLevel">LEVEL 1: Intern</div>
+        <div class="score-display">TOEIC XP: <span id="score">0</span></div>
+    </div>
+    
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressBar"></div>
+    </div>
+
+    <div class="content" id="quizArea">
+        <span class="category-tag" id="categoryTag">General Business</span>
+        <h2 class="question-text" id="questionText">Loading...</h2>
+        
+        <div class="options-grid" id="optionsContainer">
+            </div>
+
+        <div class="feedback-area" id="feedbackArea">
+            <span class="feedback-title" id="feedbackTitle"></span>
+            <p id="feedbackText"></p>
+        </div>
+
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next Challenge</button>
+    </div>
+
+    <div class="content end-screen" id="endScreen">
+        <h2>Assessment Complete!</h2>
+        <p>Your estimated level:</p>
+        <div class="end-score" id="finalScore">0</div>
+        <p id="finalMessage">Keep practicing to reach 800!</p>
+        <button class="next-btn" style="display:inline-block" onclick="location.reload()">Try Again</button>
+    </div>
+</div>
+
+<script>
+    // 模擬 TOEIC 題庫資料 (主題式：會議、人事、辦公室)
+    const questions = [
+        {
+            category: "Meetings",
+            question: "The quarterly board meeting has been _______ until next Friday due to the CEO's illness.",
+            options: ["canceled", "postponed", "maintained", "activated"],
+            correct: 1, // index of correct answer
+            explanation: "關鍵字是 'until next Friday' (直到下週五)。Postponed (延期) 符合語意。Canceled 通常不會接 until。"
+        },
+        {
+            category: "Personnel",
+            question: "All employees are required to _______ their timesheets by 5:00 PM every Friday.",
+            options: ["submit", "submits", "submitting", "submission"],
+            correct: 0, // submit
+            explanation: "文法題：be required to + 原形動詞。這是 TOEIC Part 5 常見題型。"
+        },
+        {
+            category: "Finance",
+            question: "Despite the economic downturn, our company generated a _______ profit this year.",
+            options: ["substance", "substantial", "substantially", "substantiated"],
+            correct: 1, // substantial
+            explanation: "詞性題：名詞 profit 前面需要形容詞修飾。Substantial (可觀的/巨大的) 符合語意。"
+        },
+        {
+            category: "Office Life",
+            question: "Please _______ the attached document for the meeting agenda.",
+            options: ["look", "review", "watch", "glance"],
+            correct: 1, // review
+            explanation: "在商業書信中，'Review' (審閱) 是最正式且常用的詞彙。Look 通常接 at。"
+        },
+        {
+            category: "Negotiation",
+            question: "If we want to reach an agreement, both parties must be willing to _______.",
+            options: ["compromise", "comprise", "compete", "complaint"],
+            correct: 0, // compromise
+            explanation: "語意題：達成協議 (reach an agreement) 通常需要雙方妥協 (compromise)。"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+
+    // UI Elements
+    const questionText = document.getElementById('questionText');
+    const categoryTag = document.getElementById('categoryTag');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const feedbackArea = document.getElementById('feedbackArea');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackText = document.getElementById('feedbackText');
+    const nextBtn = document.getElementById('nextBtn');
+    const scoreDisplay = document.getElementById('score');
+    const progressBar = document.getElementById('progressBar');
+    const userLevel = document.getElementById('userLevel');
+
+    // 初始化
+    function initGame() {
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        isAnswered = false;
+        const currentData = questions[currentQuestionIndex];
+        
+        // 重置 UI
+        feedbackArea.style.display = 'none';
+        nextBtn.style.display = 'none';
+        optionsContainer.innerHTML = '';
+        
+        // 更新文字
+        categoryTag.innerText = currentData.category;
+        questionText.innerText = currentData.question;
+        
+        // 更新進度條
+        const progress = (currentQuestionIndex / questions.length) * 100;
+        progressBar.style.width = `${progress}%`;
+
+        // 生成選項
+        currentData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+        if (isAnswered) return;
+        isAnswered = true;
+
+        const currentData = questions[currentQuestionIndex];
+        const buttons = optionsContainer.getElementsByClassName('option-btn');
+
+        if (selectedIndex === currentData.correct) {
+            // 答對
+            btnElement.classList.add('correct');
+            score += 20; // 簡單計分
+            scoreDisplay.innerText = score;
+            feedbackTitle.innerText = "Correct! Great job.";
+            feedbackTitle.style.color = "var(--success)";
+            updateLevel();
+        } else {
+            // 答錯
+            btnElement.classList.add('wrong');
+            buttons[currentData.correct].classList.add('correct'); // 顯示正確答案
+            feedbackTitle.innerText = "Incorrect.";
+            feedbackTitle.style.color = "var(--error)";
+        }
+
+        // 顯示解析
+        feedbackText.innerText = currentData.explanation;
+        feedbackArea.style.display = 'block';
+        nextBtn.style.display = 'inline-block';
+    }
+
+    function updateLevel() {
+        if (score >= 80) userLevel.innerText = "LEVEL 5: CEO";
+        else if (score >= 60) userLevel.innerText = "LEVEL 4: Manager";
+        else if (score >= 40) userLevel.innerText = "LEVEL 3: Senior";
+        else if (score >= 20) userLevel.innerText = "LEVEL 2: Junior";
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showEndScreen();
+        }
+    }
+
+    function showEndScreen() {
+        document.getElementById('quizArea').style.display = 'none';
+        document.getElementById('endScreen').style.display = 'block';
+        document.getElementById('finalScore').innerText = score;
+        progressBar.style.width = '100%';
+        
+        let msg = "";
+        if(score >= 80) msg = "Excellent! You are ready for TOEIC 800+.";
+        else if(score >= 60) msg = "Good job! Focus more on vocabulary nuances.";
+        else msg = "Keep practicing! Review grammar basics.";
+        document.getElementById('finalMessage').innerText = msg;
+    }
+
+    // 啟動遊戲
+    initGame();
+</script>
+
+</body>
+</html>
